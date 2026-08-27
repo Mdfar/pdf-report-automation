@@ -1,0 +1,14 @@
+.venv/
+
+# Local tooling state — never publish session transcripts.
+.claude/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Generated batches. Committed examples live in samples/.
+output/
+!output/.gitkeep
+docs/benchmark.json.local

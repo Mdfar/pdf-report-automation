@@ -1,0 +1,155 @@
+{
+  "benchmarked_at": "2026-08-27T19:00:29+00:00",
+  "period": "2026-Q2",
+  "clients": 40,
+  "environment": {
+    "python": "3.13.14",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD"
+  },
+  "runs": [
+    {
+      "period": "2026-Q2",
+      "generated_at": "2026-08-27T18:59:16+00:00",
+      "reports_requested": 40,
+      "reports_ok": 40,
+      "reports_failed": 0,
+      "pages_total": 168,
+      "bytes_total": 6754206,
+      "wall_seconds": 14.99,
+      "startup_seconds": 0.744,
+      "steady_seconds": 14.246,
+      "reports_per_minute": 160.1,
+      "steady_reports_per_minute": 168.5,
+      "mean_report_ms": 354.0,
+      "concurrency": 1,
+      "browsers": 1,
+      "environment": {
+        "python": "3.13.14",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD"
+      },
+      "seconds_per_report": 0.356
+    },
+    {
+      "period": "2026-Q2",
+      "generated_at": "2026-08-27T18:59:30+00:00",
+      "reports_requested": 40,
+      "reports_ok": 40,
+      "reports_failed": 0,
+      "pages_total": 168,
+      "bytes_total": 6754206,
+      "wall_seconds": 13.65,
+      "startup_seconds": 0.622,
+      "steady_seconds": 13.028,
+      "reports_per_minute": 175.8,
+      "steady_reports_per_minute": 184.2,
+      "mean_report_ms": 637.9,
+      "concurrency": 2,
+      "browsers": 1,
+      "environment": {
+        "python": "3.13.14",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD"
+      },
+      "seconds_per_report": 0.326
+    },
+    {
+      "period": "2026-Q2",
+      "generated_at": "2026-08-27T18:59:43+00:00",
+      "reports_requested": 40,
+      "reports_ok": 40,
+      "reports_failed": 0,
+      "pages_total": 168,
+      "bytes_total": 6754206,
+      "wall_seconds": 13.34,
+      "startup_seconds": 0.796,
+      "steady_seconds": 12.544,
+      "reports_per_minute": 179.9,
+      "steady_reports_per_minute": 191.3,
+      "mean_report_ms": 1202.5,
+      "concurrency": 4,
+      "browsers": 2,
+      "environment": {
+        "python": "3.13.14",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD"
+      },
+      "seconds_per_report": 0.314
+    },
+    {
+      "period": "2026-Q2",
+      "generated_at": "2026-08-27T18:59:58+00:00",
+      "reports_requested": 40,
+      "reports_ok": 40,
+      "reports_failed": 0,
+      "pages_total": 168,
+      "bytes_total": 6754206,
+      "wall_seconds": 14.214,
+      "startup_seconds": 1.016,
+      "steady_seconds": 13.198,
+      "reports_per_minute": 168.8,
+      "steady_reports_per_minute": 181.8,
+      "mean_report_ms": 1839.7,
+      "concurrency": 6,
+      "browsers": 3,
+      "environment": {
+        "python": "3.13.14",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD"
+      },
+      "seconds_per_report": 0.33
+    },
+    {
+      "period": "2026-Q2",
+      "generated_at": "2026-08-27T19:00:12+00:00",
+      "reports_requested": 40,
+      "reports_ok": 40,
+      "reports_failed": 0,
+      "pages_total": 168,
+      "bytes_total": 6754206,
+      "wall_seconds": 14.652,
+      "startup_seconds": 1.208,
+      "steady_seconds": 13.444,
+      "reports_per_minute": 163.8,
+      "steady_reports_per_minute": 178.5,
+      "mean_report_ms": 2452.6,
+      "concurrency": 8,
+      "browsers": 4,
+      "environment": {
+        "python": "3.13.14",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD"
+      },
+      "seconds_per_report": 0.336
+    },
+    {
+      "period": "2026-Q2",
+      "generated_at": "2026-08-27T19:00:29+00:00",
+      "reports_requested": 40,
+      "reports_ok": 40,
+      "reports_failed": 0,
+      "pages_total": 168,
+      "bytes_total": 6754206,
+      "wall_seconds": 16.017,
+      "startup_seconds": 1.602,
+      "steady_seconds": 14.415,
+      "reports_per_minute": 149.8,
+      "steady_reports_per_minute": 166.5,
+      "mean_report_ms": 3747.5,
+      "concurrency": 12,
+      "browsers": 6,
+      "environment": {
+        "python": "3.13.14",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD"
+      },
+      "seconds_per_report": 0.36
+    }
+  ],
+  "best": {
+    "concurrency": 4,
+    "reports_per_minute": 191.3,
+    "seconds_per_report": 0.314
+  }
+}

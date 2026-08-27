@@ -1,0 +1,415 @@
+{#- Quarterly client report. One template renders every client; the only thing
+    that changes between the 220 PDFs in a batch is the context passed in. -#}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ firm.report_title }} — {{ client.household }} — {{ period.pretty }}</title>
+<style>{% include "styles.css.j2" %}</style>
+</head>
+<body>
+
+{# ============================ PAGE 1 — COVER ============================ #}
+<section class="page page-cover">
+  <div class="masthead">
+    <div class="mark">{{ firm.mark }}</div>
+    <div>
+      <div class="firm-name">{{ firm.name }}</div>
+      <div class="firm-sub">{{ firm.tagline }}</div>
+    </div>
+  </div>
+
+  <div class="cover-title">
+    <div class="eyebrow">Prepared for {{ client.household }}</div>
+    <h1>{{ firm.report_title }}</h1>
+    <div class="cover-period">{{ period.pretty }}</div>
+    <div class="cover-dates">
+      For the period {{ period.start | date_long }} through {{ period.end | date_long }}
+    </div>
+    <div class="rule-gold"></div>
+  </div>
+
+  <div class="cover-band avoid-break">
+    <div class="eyebrow">Portfolio value as of {{ period.end | date_long }}</div>
+    <div style="font-family: {{ font_serif }}; font-size: 22pt; color: {{ palette.navy }}; margin-top: 0.04in;">
+      {{ metrics.ending_value | money }}
+    </div>
+    <div class="small muted" style="margin-top: 0.03in;">
+      {{ period.pretty }} return
+      <strong class="{{ metrics.period_return | sign_class }}">{{ metrics.period_return | pct_signed }}</strong>
+      &nbsp;·&nbsp; Blended benchmark {{ metrics.benchmark_period_return | pct_signed }}
+      &nbsp;·&nbsp; {{ client.risk_profile }} target model
+    </div>
+  </div>
+
+  <div class="cover-grid">
+    <div>
+      <div class="eyebrow">Prepared for</div>
+      <div style="margin-top: 0.06in;">
+        <strong>{{ client.salutation }} {{ client.full_name }}</strong><br>
+        <span class="small muted">
+          {{ client.address.line1 }}<br>
+          {{ client.address.city }}, {{ client.address.state }} {{ client.address.postal_code }}
+        </span>
+      </div>
+    </div>
+    <div>
+      <div class="eyebrow">Your advisor</div>
+      <div style="margin-top: 0.06in;">
+        <strong>{{ client.advisor.name }}</strong><br>
+        <span class="small muted">
+          {{ client.advisor.title }}<br>
+          {{ client.advisor.office }} Office<br>
+          {{ client.advisor.phone }} · {{ client.advisor.email }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Accounts included in this report</h2>
+      <span class="tiny muted">{{ client.accounts | length }} account{{ '' if client.accounts | length == 1 else 's' }}</span>
+    </div>
+    <table class="table-tight">
+      <thead>
+        <tr>
+          <th>Account</th>
+          <th>Registration</th>
+          <th>Opened</th>
+          <th class="num">Value</th>
+          <th class="num">% of portfolio</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for account in client.accounts %}
+        <tr>
+          <td class="nowrap">{{ account.id }}</td>
+          <td>{{ account.type }}</td>
+          <td class="nowrap">{{ account.opened | date_short }}</td>
+          <td class="num">{{ account.market_value | money }}</td>
+          <td class="num">{{ (account.market_value / metrics.ending_value * 100) | pct(1) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3">Total</td>
+          <td class="num">{{ metrics.ending_value | money }}</td>
+          <td class="num">100.0%</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="cover-foot small muted">
+    Prepared {{ generated_on | date_long }} · Report {{ report_id }} · Client {{ client.id }}<br>
+    {{ firm.address_line }} · {{ firm.phone }} · {{ firm.web }}
+  </div>
+</section>
+
+{# ========================= PAGE 2 — SUMMARY ============================= #}
+<section class="page">
+  <div class="section-head">
+    <h2>Executive summary</h2>
+    <span class="tiny muted">{{ period.pretty }} · {{ client.household }}</span>
+  </div>
+
+  <p class="narrative">{{ narrative }}</p>
+
+  <div class="kpis avoid-break">
+    <div class="kpi">
+      <div class="kpi-label">Ending value</div>
+      <div class="kpi-value">{{ metrics.ending_value | money0 }}</div>
+      <div class="kpi-note">from {{ metrics.beginning_value | money0 }} on {{ period.start | date_short }}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">{{ period.pretty }} return</div>
+      <div class="kpi-value {{ metrics.period_return | sign_class }}">{{ metrics.period_return | pct_signed }}</div>
+      <div class="kpi-note">net of advisory fees</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">vs. benchmark</div>
+      <div class="kpi-value {{ metrics.excess_return | sign_class }}">{{ metrics.excess_return | pct_signed }}</div>
+      <div class="kpi-note">benchmark {{ metrics.benchmark_period_return | pct_signed }}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Investment gain</div>
+      <div class="kpi-value {{ metrics.investment_gain | sign_class }}">{{ metrics.investment_gain | money0 }}</div>
+      <div class="kpi-note">excludes contributions and withdrawals</div>
+    </div>
+  </div>
+
+  <div class="section avoid-break">
+    <div class="section-head">
+      <h3>Portfolio value versus blended benchmark</h3>
+      <span class="tiny muted">Trailing twelve months</span>
+    </div>
+    <div class="chart-frame">
+      {{ charts.growth }}
+      <div class="legend">
+        <span><i style="border-top-color: {{ palette.navy }};"></i> Your portfolio</span>
+        <span><i style="border-top-color: {{ palette.gold }}; border-top-style: dashed;"></i> Blended benchmark, rebased to your starting value</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="split section">
+    <div class="col-wide">
+      <div class="section-head"><h3>Performance</h3><span class="tiny muted">Net of fees</span></div>
+      <table class="table-tight">
+        <thead>
+          <tr>
+            <th>Period</th>
+            <th class="num">Portfolio</th>
+            <th class="num">Benchmark</th>
+            <th class="num">Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in metrics.returns %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td class="num">{{ row.portfolio | pct_signed }}</td>
+            <td class="num">{{ row.benchmark | pct_signed }}</td>
+            <td class="num {{ row.delta | sign_class }}">{{ row.delta | pct_signed }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="col-narrow">
+      <div class="section-head"><h3>Activity</h3></div>
+      <table class="table-tight table-plain">
+        <tbody>
+          <tr><td>Beginning value</td><td class="num">{{ metrics.beginning_value | money }}</td></tr>
+          <tr><td>Contributions</td><td class="num">{{ metrics.contributions | money }}</td></tr>
+          <tr><td>Withdrawals</td><td class="num">{{ metrics.withdrawals | money }}</td></tr>
+          <tr><td>Investment gain</td><td class="num {{ metrics.investment_gain | sign_class }}">{{ metrics.investment_gain | money }}</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td>Ending value</td><td class="num">{{ metrics.ending_value | money }}</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  {% if client.cash_flows %}
+  <div class="section avoid-break">
+    <div class="section-head"><h3>Contributions and withdrawals this quarter</h3></div>
+    <table class="table-tight">
+      <thead>
+        <tr><th>Date</th><th>Description</th><th class="num">Amount</th></tr>
+      </thead>
+      <tbody>
+        {% for flow in client.cash_flows %}
+        <tr>
+          <td class="nowrap">{{ flow.date | date_short }}</td>
+          <td>{{ flow.description }}</td>
+          <td class="num {{ flow.amount | sign_class }}">{{ flow.amount | money_signed }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+{# ======================= PAGE 3 — ALLOCATION ============================ #}
+<section class="page">
+  <div class="section-head">
+    <h2>Asset allocation</h2>
+    <span class="tiny muted">{{ client.risk_profile }} target model · as of {{ period.end | date_short }}</span>
+  </div>
+
+  <div class="split">
+    <div class="col-narrow">{{ charts.donut }}</div>
+    <div class="col-wide">
+      <table class="table-tight">
+        <thead>
+          <tr>
+            <th>Asset class</th>
+            <th class="num">Market value</th>
+            <th class="num">Actual</th>
+            <th class="num">Target</th>
+            <th class="num">Drift</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in metrics.allocation %}
+          <tr>
+            <td>
+              <span class="swatch" style="background: {{ asset_colors[row.asset_class] }};"></span>{{ row.asset_class }}
+            </td>
+            <td class="num">{{ row.market_value | money }}</td>
+            <td class="num">{{ row.actual_pct | pct(1) }}</td>
+            <td class="num muted">{{ row.target_pct | pct(1) }}</td>
+            <td class="num {{ row.drift_pct | sign_class }}">{{ row.drift_pct | pct_signed(1) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Total</td>
+            <td class="num">{{ metrics.ending_value | money }}</td>
+            <td class="num">100.0%</td>
+            <td class="num">100.0%</td>
+            <td class="num">—</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="split section">
+    <div class="col-narrow">
+      <div class="section-head"><h3>Drift from target</h3></div>
+      {{ charts.drift }}
+    </div>
+    <div class="col-wide">
+      <div class="section-head">
+        <h3>Quarterly return history</h3>
+        <span class="tiny muted">Trailing five quarters</span>
+      </div>
+      <div class="chart-frame">
+        {{ charts.quarterly }}
+        <div class="legend">
+          <span><i style="border-top-color: {{ palette.navy }}; border-top-width: 5pt;"></i> Your portfolio</span>
+          <span><i style="border-top-color: {{ palette.gold_soft }}; border-top-width: 5pt;"></i> Blended benchmark</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if metrics.largest_drift %}
+  <div class="callout avoid-break">
+    <strong>Rebalancing note.</strong>
+    {{ metrics.largest_drift.asset_class }} is your largest deviation from target at
+    {{ metrics.largest_drift.drift_pct | pct_signed(1) }} against a
+    {{ metrics.largest_drift.target_pct | pct(0) }} target
+    ({{ metrics.largest_drift.market_value | money0 }} of {{ metrics.ending_value | money0 }}).
+    {% if metrics.largest_drift.drift_pct | abs >= 5 -%}
+      This exceeds the ±5.0% band for the {{ client.risk_profile }} model and is flagged for review.
+    {%- else -%}
+      This is inside the ±5.0% tolerance band for the {{ client.risk_profile }} model; no action is required.
+    {%- endif %}
+  </div>
+  {% endif %}
+
+  <div class="section avoid-break">
+    <div class="section-head">
+      <h3>Largest unrealized gains</h3>
+      <span class="tiny muted">Across all accounts</span>
+    </div>
+    <table class="table-tight">
+      <thead>
+        <tr>
+          <th>Symbol</th><th>Position</th>
+          <th class="num">Market value</th><th class="num">Cost basis</th>
+          <th class="num">Unrealized</th><th class="num">Return</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for holding in metrics.top_holdings %}
+        <tr>
+          <td class="nowrap"><strong>{{ holding.ticker }}</strong></td>
+          <td>{{ holding.name }}</td>
+          <td class="num">{{ holding.market_value | money }}</td>
+          <td class="num muted">{{ holding.cost_basis | money }}</td>
+          <td class="num {{ holding.unrealized_gain | sign_class }}">{{ holding.unrealized_gain | money_signed }}</td>
+          <td class="num {{ holding.unrealized_gain_pct | sign_class }}">{{ holding.unrealized_gain_pct | pct_signed(1) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{# ===================== PAGE 4 — HOLDINGS & FEES ========================= #}
+<section class="page">
+  <div class="section-head">
+    <h2>Holdings detail</h2>
+    <span class="tiny muted">{{ metrics.holdings | length }} positions · consolidated across {{ client.accounts | length }} account{{ '' if client.accounts | length == 1 else 's' }}</span>
+  </div>
+
+  <table class="table-tight">
+    <thead>
+      <tr>
+        <th>Symbol</th>
+        <th>Position</th>
+        <th>Asset class</th>
+        <th class="num">Shares</th>
+        <th class="num">Price</th>
+        <th class="num">Market value</th>
+        <th class="num">Cost basis</th>
+        <th class="num">Unrealized</th>
+        <th class="num">Weight</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for holding in metrics.holdings %}
+      <tr>
+        <td class="nowrap"><strong>{{ holding.ticker }}</strong></td>
+        <td>{{ holding.name }}</td>
+        <td class="small muted">{{ holding.asset_class }}</td>
+        <td class="num">{{ holding.shares | shares }}</td>
+        <td class="num">{{ holding.price | money }}</td>
+        <td class="num">{{ holding.market_value | money }}</td>
+        <td class="num muted">{{ holding.cost_basis | money }}</td>
+        <td class="num {{ holding.unrealized_gain | sign_class }}">{{ holding.unrealized_gain | money_signed }}</td>
+        <td class="num">{{ holding.weight_pct | pct(1) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="5">Total portfolio</td>
+        <td class="num">{{ metrics.ending_value | money }}</td>
+        <td class="num">{{ metrics.holdings | sum(attribute='cost_basis') | money }}</td>
+        <td class="num">{{ (metrics.ending_value - metrics.holdings | sum(attribute='cost_basis')) | money_signed }}</td>
+        <td class="num">100.0%</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="split section avoid-break">
+    <div class="col-wide">
+      <div class="section-head"><h3>Income and fees</h3></div>
+      <table class="table-tight table-plain">
+        <tbody>
+          <tr><td>Dividends and interest received this quarter</td><td class="num">{{ metrics.dividends | money }}</td></tr>
+          <tr><td>Advisory fee charged this quarter</td><td class="num">{{ metrics.advisory_fee | money }}</td></tr>
+          <tr>
+            <td>Effective annual fee rate</td>
+            <td class="num">{{ (metrics.advisory_fee * 4 / metrics.ending_value * 100) | pct }}</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr><td>Net income after advisory fee</td><td class="num">{{ (metrics.dividends - metrics.advisory_fee) | money_signed }}</td></tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="col-narrow">
+      <div class="section-head"><h3>Relationship</h3></div>
+      <table class="table-tight table-plain">
+        <tbody>
+          <tr><td>Client since</td><td class="num">{{ client.inception_date | date_short }}</td></tr>
+          <tr><td>Risk profile</td><td class="num">{{ client.risk_profile }}</td></tr>
+          <tr><td>Accounts</td><td class="num">{{ client.accounts | length }}</td></tr>
+          <tr><td>Positions</td><td class="num">{{ metrics.holdings | length }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="disclosures">
+    <div class="section-head"><h3>Important disclosures</h3></div>
+    {% for line in disclosures %}<p>{{ line }}</p>{% endfor %}
+    <p style="margin-top: 0.08in;">
+      {{ firm.name }} · {{ firm.address_line }} · {{ firm.phone }} · {{ firm.crd }}
+    </p>
+  </div>
+</section>
+
+</body>
+</html>

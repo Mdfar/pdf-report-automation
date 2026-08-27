@@ -1,0 +1,6 @@
+# Normalize to LF in the repository; check out native on Windows.
+* text=auto eol=lf
+
+# Binary samples must never be line-ending mangled.
+*.pdf binary
+*.png binary

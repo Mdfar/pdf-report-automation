@@ -1,0 +1,24 @@
+services:
+  api:
+    build: .
+    entrypoint: ["uvicorn"]
+    command: ["mock_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      PORTFOLIO_API_KEY: demo-key
+      PORTFOLIO_API_LATENCY_MS: "20"
+      # Fail 5% of requests so the retry path is exercised on every demo run.
+      PORTFOLIO_API_FLAKY_RATE: "0.05"
+    ports:
+      - "8000:8000"
+
+  reports:
+    build: .
+    depends_on:
+      - api
+    environment:
+      PORTFOLIO_API_URL: http://api:8000
+      PORTFOLIO_API_KEY: demo-key
+    command:
+      ["run", "2026-Q2", "--source", "api", "--concurrency", "4", "--out", "/app/output"]
+    volumes:
+      - ./output:/app/output

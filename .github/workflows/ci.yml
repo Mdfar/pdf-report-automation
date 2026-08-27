@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install ruff
+
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Lint
+        run: ruff check reportgen mock_api tests scripts
+
+      - name: Test
+        run: pytest -q
+
+      - name: Smoke — generate and validate a small batch
+        run: |
+          reportgen run 2026-Q2 --limit 12 --concurrency 4 --out ci-output
+          reportgen verify ci-output
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: example-reports
+          path: |
+            ci-output/*.pdf
+            ci-output/manifest.csv
