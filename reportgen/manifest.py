@@ -84,6 +84,7 @@ def summary_dict(result: BatchResult) -> dict:
         "mean_report_ms": result.mean_ms,
         "concurrency": result.concurrency,
         "browsers": result.browsers,
+        "brand": result.brand,
         "environment": {
             "python": sys.version.split()[0],
             "platform": platform.platform(),

@@ -13,11 +13,15 @@ invoices, certificates, policy documents, and any other "generate N personalized
 | | |
 | --- | --- |
 | Reports generated | **220 of 220** |
-| Pages written | 926 |
-| Wall time | **64.1 seconds** (0.29 s per report) |
-| Throughput | 206 reports/minute |
+| Pages written | 964 |
+| Wall time | **60.9 seconds** (0.28 s per report) |
+| Throughput | 217 reports/minute |
 | Validation failures | **0** |
 | Hardware | AMD Ryzen laptop, Windows 11, Python 3.13, 4 workers / 2 Chromium processes |
+
+The same book renders under a second brand — `--brand farhad`, 220 of 220, 951
+pages, 58.4 s — because nothing outside `reportgen/brands/` decides what a
+report looks like.
 
 Reproduce it with `reportgen run 2026-Q2 --concurrency 4`; the run writes its own
 `output/run_summary.json` with these figures for your machine.
@@ -69,6 +73,21 @@ REST API ──▶ Pydantic models ──▶ pandas analytics ──▶ Jinja2 +
    timings, and the exact failure text if there was one.
 
 Details and the reasoning behind each choice: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Brands
+
+The report has no colours of its own. Name, mark, palette, typefaces, and disclosures all come
+from a `Brand`, and two ship in the box:
+
+```bash
+reportgen run 2026-Q2                    # Meridian Wealth Partners (default)
+reportgen run 2026-Q2 --brand farhad     # same 220 reports, different firm
+```
+
+Both render the full book with zero validation failures. Adding a third means adding one module
+to `reportgen/brands/` — the test suite is parameterised over the registry and will immediately
+check the new brand's palette, mark, font stacks, and rendered output. See
+[docs/BRAND.md](docs/BRAND.md).
 
 ## Validation: what "zero formatting errors" actually means
 
@@ -125,7 +144,7 @@ reports failed.
 
 | Command | What it does |
 | --- | --- |
-| `reportgen run 2026-Q2` | Generate the full batch. `--source api`, `--concurrency`, `--limit`, `--out`, `--keep-html` |
+| `reportgen run 2026-Q2` | Generate the full batch. `--source api`, `--concurrency`, `--brand`, `--limit`, `--out`, `--keep-html` |
 | `reportgen preview 2026-Q2 --client CLI-0007` | One report plus its HTML — the fast loop while editing the template |
 | `reportgen verify output` | Re-open a finished batch and confirm every file is readable and paginated |
 | `python scripts/benchmark.py` | Concurrency sweep, writes `docs/benchmark.json` |
@@ -166,17 +185,18 @@ Four committed examples, chosen to stress the template rather than flatter it �
 | [Allocation](samples/report-page-3.png) | Donut, drift bars, five-quarter return columns, rebalancing note |
 | [Holdings](samples/report-page-4.png) | Consolidated positions, income and fees, relationship summary |
 | [Disclosures](samples/report-page-5.png) | Kept whole so it never orphans onto a near-empty page |
+| [Second brand](samples/brand-farhad-page-1.png) | The same client under `--brand farhad` — same numbers, different firm |
 
 ## Project layout
 
 ```
 reportgen/
+  brands/         one module per firm identity: palette, mark, type, disclosures
   models.py       typed domain models — the boundary bad data cannot cross
   sources.py      LocalSource and HttpSource behind one protocol
   metrics.py      Modified Dietz, allocation drift, quarterly history
   narrative.py    deterministic per-client summary prose
   charts.py       inline SVG: line, donut, diverging bars, grouped columns
-  theme.py        firm identity, palette, disclosures — swap this, rebrand the report
   templates/      report.html.j2 and the print stylesheet
   render.py       Jinja environment and context assembly
   pdf.py          Chromium pool, running header/footer, page numbers
@@ -185,12 +205,12 @@ reportgen/
   manifest.py     manifest.csv and run_summary.json
   cli.py          run / preview / verify
 mock_api/         FastAPI stand-in for the custodial system + the synthetic book
-tests/            50 tests, browser-backed ones marked `slow`
+tests/            64 tests, browser-backed ones marked `slow`
 ```
 
 ## Adapting it
 
-- **Different firm** — `reportgen/theme.py` holds the name, palette, fonts, and disclosures.
+- **Different firm** — add a module to `reportgen/brands/`; see [docs/BRAND.md](docs/BRAND.md).
 - **Different document** — replace `templates/report.html.j2`. The pipeline does not care what the
   HTML says, only that it renders.
 - **Different data source** — implement `list_client_ids` and `fetch_client` (see
@@ -208,7 +228,9 @@ tests/            50 tests, browser-backed ones marked `slow`
   production engagement subject to GIPS would want true daily-valued time-weighted returns.
 - Fonts fall back through Georgia/Liberation Serif and Helvetica/Liberation Sans. The Dockerfile
   installs both families so Linux output matches what the template was designed against; render on
-  a box without them and the layout will shift.
+  a box without them and the layout will shift. (Jinja autoescaping once mangled the quotes in
+  those stacks and dropped every report to the browser's default serif — see
+  [docs/BRAND.md](docs/BRAND.md); there is now a test for it.)
 - No delivery, no scheduler, no persistence beyond the manifest — deliberately out of scope.
 
 Licensed under the Apache License 2.0.

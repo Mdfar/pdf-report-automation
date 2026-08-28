@@ -24,7 +24,6 @@ from .models import Client, ReportPeriod
 from .pdf import PdfEngine
 from .render import ReportRenderer, output_filename, report_id
 from .sources import PortfolioSource
-from .theme import FIRM
 from .validate import ValidationResult, validate_pdf
 
 
@@ -32,6 +31,7 @@ from .validate import ValidationResult, validate_pdf
 class BatchConfig:
     period: str
     output_dir: Path = Path("output")
+    brand: str | None = None  # None: the default brand
     concurrency: int = 4
     browsers: int | None = None  # None: one browser per two workers
     limit: int | None = None
@@ -71,6 +71,7 @@ class BatchResult:
     finished_at: float = 0.0
     concurrency: int = 1
     browsers: int = 1
+    brand: str = "meridian"
     startup_seconds: float = 0.0
 
     @property
@@ -152,7 +153,7 @@ async def _produce_one(
             await engine.render(
                 html,
                 destination,
-                firm=FIRM["name"],
+                brand=renderer.brand,
                 household=client.household,
                 period=period.pretty,
                 report_id=identifier,
@@ -200,8 +201,10 @@ async def run_batch(
     if config.limit:
         client_ids = client_ids[: config.limit]
 
-    renderer = ReportRenderer()
-    result = BatchResult(period=period.label, concurrency=config.concurrency)
+    renderer = ReportRenderer(brand=config.brand)
+    result = BatchResult(
+        period=period.label, concurrency=config.concurrency, brand=renderer.brand.key
+    )
     gate = asyncio.Semaphore(config.concurrency)
 
     result.started_at = time.perf_counter()

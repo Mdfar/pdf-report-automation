@@ -14,6 +14,7 @@ from jinja2 import UndefinedError
 
 from mock_api.generator import build_clients
 from reportgen import charts
+from reportgen.brands import get_brand
 from reportgen.formatting import money, money_signed, pct_signed, sign_class
 from reportgen.metrics import compute
 from reportgen.models import ReportPeriod
@@ -26,6 +27,11 @@ PERIOD = ReportPeriod.from_label("2026-Q2")
 @pytest.fixture(scope="module")
 def renderer() -> ReportRenderer:
     return ReportRenderer()
+
+
+@pytest.fixture(scope="module")
+def brand():
+    return get_brand()
 
 
 @pytest.fixture(scope="module")
@@ -113,13 +119,13 @@ def test_narrative_reports_direction_honestly(clients):
             assert "declined" in text
 
 
-def test_charts_are_well_formed_svg(clients):
+def test_charts_are_well_formed_svg(clients, brand):
     metrics = compute(clients[0], PERIOD)
     svgs = [
-        charts.growth_chart(metrics.growth),
-        charts.donut_chart(metrics.allocation, "$1,000,000"),
-        charts.drift_chart(metrics.allocation),
-        charts.quarterly_chart(metrics.quarters),
+        charts.growth_chart(metrics.growth, brand),
+        charts.donut_chart(metrics.allocation, "$1,000,000", brand),
+        charts.drift_chart(metrics.allocation, brand),
+        charts.quarterly_chart(metrics.quarters, brand),
     ]
     for svg in svgs:
         assert svg.startswith("<svg") and svg.endswith("</svg>")
@@ -127,24 +133,24 @@ def test_charts_are_well_formed_svg(clients):
         assert 'role="img"' in svg and "<title>" in svg  # accessible in the PDF text layer
 
 
-def test_charts_are_deterministic(clients):
+def test_charts_are_deterministic(clients, brand):
     metrics = compute(clients[0], PERIOD)
-    assert charts.growth_chart(metrics.growth) == charts.growth_chart(metrics.growth)
+    assert charts.growth_chart(metrics.growth, brand) == charts.growth_chart(metrics.growth, brand)
 
 
-def test_chart_viewbox_matches_the_column_it_renders_in(clients):
+def test_chart_viewbox_matches_the_column_it_renders_in(clients, brand):
     """Guards the sizing contract documented in charts.py."""
     metrics = compute(clients[0], PERIOD)
-    assert f'viewBox="0 0 {charts.WIDTH_FULL}' in charts.growth_chart(metrics.growth)
-    assert f'viewBox="0 0 {charts.WIDTH_WIDE}' in charts.quarterly_chart(metrics.quarters)
-    assert f'viewBox="0 0 {charts.WIDTH_NARROW}' in charts.drift_chart(metrics.allocation)
+    assert f'viewBox="0 0 {charts.WIDTH_FULL}' in charts.growth_chart(metrics.growth, brand)
+    assert f'viewBox="0 0 {charts.WIDTH_WIDE}' in charts.quarterly_chart(metrics.quarters, brand)
+    assert f'viewBox="0 0 {charts.WIDTH_NARROW}' in charts.drift_chart(metrics.allocation, brand)
 
 
-def test_empty_inputs_do_not_crash_chart_generation():
-    assert charts.growth_chart([]) == ""
-    assert charts.donut_chart([], "$0") == ""
-    assert charts.drift_chart([]) == ""
-    assert charts.quarterly_chart([]) == ""
+def test_empty_inputs_do_not_crash_chart_generation(brand):
+    assert charts.growth_chart([], brand) == ""
+    assert charts.donut_chart([], "$0", brand) == ""
+    assert charts.drift_chart([], brand) == ""
+    assert charts.quarterly_chart([], brand) == ""
 
 
 def test_nice_ticks_are_round_numbers_that_span_the_data():

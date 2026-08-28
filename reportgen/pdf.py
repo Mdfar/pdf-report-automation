@@ -26,7 +26,7 @@ from pathlib import Path
 
 from playwright.async_api import Browser, Page, async_playwright
 
-from .theme import FONT_SANS, PALETTE
+from .brands import Brand
 
 MARGIN = {"top": "0.68in", "bottom": "0.58in", "left": "0in", "right": "0in"}
 
@@ -53,23 +53,23 @@ _FOOTER = """
 """
 
 
-def header_html(firm: str, household: str, period: str) -> str:
+def header_html(brand: Brand, household: str, period: str) -> str:
     return _HEADER.format(
-        font=FONT_SANS,
-        muted=PALETTE["muted"],
-        navy=PALETTE["navy"],
-        rule=PALETTE["rule"],
-        firm=firm,
+        font=brand.font_body,
+        muted=brand.palette["muted"],
+        navy=brand.palette["navy"],
+        rule=brand.palette["rule"],
+        firm=brand.name,
         household=household,
         period=period,
     )
 
 
-def footer_html(report_id: str, household: str) -> str:
+def footer_html(brand: Brand, report_id: str, household: str) -> str:
     return _FOOTER.format(
-        font=FONT_SANS,
-        muted=PALETTE["muted"],
-        rule=PALETTE["rule"],
+        font=brand.font_body,
+        muted=brand.palette["muted"],
+        rule=brand.palette["rule"],
         report_id=report_id,
         household=household,
     )
@@ -131,7 +131,7 @@ class PdfEngine:
         html: str,
         destination: Path,
         *,
-        firm: str,
+        brand: Brand,
         household: str,
         period: str,
         report_id: str,
@@ -145,8 +145,8 @@ class PdfEngine:
                 print_background=True,
                 prefer_css_page_size=False,
                 display_header_footer=True,
-                header_template=header_html(firm, household, period),
-                footer_template=footer_html(report_id, household),
+                header_template=header_html(brand, household, period),
+                footer_template=footer_html(brand, report_id, household),
                 margin=MARGIN,
             )
         return destination

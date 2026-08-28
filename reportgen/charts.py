@@ -23,9 +23,9 @@ from __future__ import annotations
 import math
 from html import escape
 
+from .brands import ASSET_SHORT, Brand
 from .formatting import money0, pct
 from .metrics import AllocationRow, QuarterReturn, SeriesPoint
-from .theme import ASSET_COLORS, ASSET_SHORT, FONT_SANS, PALETTE
 
 # Column widths in CSS pixels, derived from the stylesheet:
 #   content width      = 8.5in - 2 x 0.62in page padding      = 7.26in = 697px
@@ -60,11 +60,11 @@ def _nice_ticks(low: float, high: float, count: int = 4) -> list[float]:
     return ticks
 
 
-def _svg_open(width: int, height: int, title: str) -> str:
+def _svg_open(width: int, height: int, title: str, brand: Brand) -> str:
     return (
         f'<svg class="chart" role="img" aria-label="{escape(title)}" '
         f'viewBox="0 0 {width} {height}" width="100%" height="{height}" '
-        f'xmlns="http://www.w3.org/2000/svg" font-family="{FONT_SANS}">'
+        f'xmlns="http://www.w3.org/2000/svg" font-family="{brand.font_body}">'
         f"<title>{escape(title)}</title>"
     )
 
@@ -76,7 +76,7 @@ def _text(x: float, y: float, content: str, size: float, fill: str, anchor: str 
     )
 
 
-def growth_chart(points: list[SeriesPoint], width: int = WIDTH_FULL, height: int = 240) -> str:
+def growth_chart(points: list[SeriesPoint], brand: Brand, width: int = WIDTH_FULL, height: int = 240) -> str:
     """Trailing-12-month portfolio value against the blended benchmark."""
     if len(points) < 2:
         return ""
@@ -96,52 +96,52 @@ def growth_chart(points: list[SeriesPoint], width: int = WIDTH_FULL, height: int
     def y_at(v: float) -> float:
         return top + plot_h * (1 - (v - y_low) / (y_high - y_low))
 
-    parts = [_svg_open(width, height, "Portfolio value versus blended benchmark, trailing twelve months")]
+    parts = [_svg_open(width, height, "Portfolio value versus blended benchmark, trailing twelve months", brand)]
 
     for tick in ticks:
         y = y_at(tick)
         parts.append(
             f'<line x1="{left}" y1="{_r(y)}" x2="{left + plot_w}" y2="{_r(y)}" '
-            f'stroke="{PALETTE["grid"]}" stroke-width="0.7"/>'
+            f'stroke="{brand.palette["grid"]}" stroke-width="0.7"/>'
         )
-        parts.append(_text(left - 8, _r(y) + 3.2, money0(tick), 8.5, PALETTE["muted"], anchor="end"))
+        parts.append(_text(left - 8, _r(y) + 3.2, money0(tick), 8.5, brand.palette["muted"], anchor="end"))
 
     portfolio_pts = " ".join(f"{_r(x_at(i))},{_r(y_at(p.portfolio))}" for i, p in enumerate(points))
     benchmark_pts = " ".join(f"{_r(x_at(i))},{_r(y_at(p.benchmark))}" for i, p in enumerate(points))
 
     parts.append(
         f'<polygon points="{left},{_r(top + plot_h)} {portfolio_pts} {_r(left + plot_w)},{_r(top + plot_h)}" '
-        f'fill="{PALETTE["navy"]}" fill-opacity="0.07"/>'
+        f'fill="{brand.palette["navy"]}" fill-opacity="0.07"/>'
     )
     parts.append(
-        f'<polyline points="{benchmark_pts}" fill="none" stroke="{PALETTE["gold"]}" '
+        f'<polyline points="{benchmark_pts}" fill="none" stroke="{brand.palette["gold"]}" '
         f'stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round"/>'
     )
     parts.append(
-        f'<polyline points="{portfolio_pts}" fill="none" stroke="{PALETTE["navy"]}" '
+        f'<polyline points="{portfolio_pts}" fill="none" stroke="{brand.palette["navy"]}" '
         f'stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
     )
 
     last = points[-1]
     parts.append(
         f'<circle cx="{_r(x_at(len(points) - 1))}" cy="{_r(y_at(last.portfolio))}" r="3" '
-        f'fill="{PALETTE["navy"]}"/>'
+        f'fill="{brand.palette["navy"]}"/>'
     )
 
     step = max(1, (len(points) - 1) // 6)
     for i, point in enumerate(points):
         if i % step == 0 or i == len(points) - 1:
-            parts.append(_text(x_at(i), height - 10, point.label, 8.5, PALETTE["muted"], anchor="middle"))
+            parts.append(_text(x_at(i), height - 10, point.label, 8.5, brand.palette["muted"], anchor="middle"))
 
     parts.append(
         f'<line x1="{left}" y1="{_r(top + plot_h)}" x2="{left + plot_w}" y2="{_r(top + plot_h)}" '
-        f'stroke="{PALETTE["rule"]}" stroke-width="0.9"/>'
+        f'stroke="{brand.palette["rule"]}" stroke-width="0.9"/>'
     )
     parts.append("</svg>")
     return "".join(parts)
 
 
-def donut_chart(rows: list[AllocationRow], total_label: str, size: int = WIDTH_NARROW) -> str:
+def donut_chart(rows: list[AllocationRow], total_label: str, brand: Brand, size: int = WIDTH_NARROW) -> str:
     """Asset allocation ring with the portfolio total in the centre."""
     if not rows:
         return ""
@@ -152,7 +152,7 @@ def donut_chart(rows: list[AllocationRow], total_label: str, size: int = WIDTH_N
     gap_deg = 1.2
     angle = -90.0
 
-    parts = [_svg_open(size, size, "Asset allocation by market value")]
+    parts = [_svg_open(size, size, "Asset allocation by market value", brand)]
     for row in rows:
         sweep = row.actual_pct * 3.6
         if sweep <= 0:
@@ -177,17 +177,17 @@ def donut_chart(rows: list[AllocationRow], total_label: str, size: int = WIDTH_N
             f"L {_r(isx)} {_r(isy)} A {_r(inner)} {_r(inner)} 0 {large} 0 {_r(iex)} {_r(iey)} Z"
         )
         parts.append(
-            f'<path d="{path}" fill="{ASSET_COLORS.get(row.asset_class, PALETTE["muted"])}"/>'
+            f'<path d="{path}" fill="{brand.asset_colors.get(row.asset_class, brand.palette["muted"])}"/>'
         )
         angle += sweep
 
-    parts.append(_text(cx, cy - 2, total_label, 13, PALETTE["navy"], anchor="middle", weight="700"))
-    parts.append(_text(cx, cy + 13, "Total portfolio", 8, PALETTE["muted"], anchor="middle"))
+    parts.append(_text(cx, cy - 2, total_label, 13, brand.palette["navy"], anchor="middle", weight="700"))
+    parts.append(_text(cx, cy + 13, "Total portfolio", 8, brand.palette["muted"], anchor="middle"))
     parts.append("</svg>")
     return "".join(parts)
 
 
-def drift_chart(rows: list[AllocationRow], width: int = WIDTH_NARROW, row_height: int = 24) -> str:
+def drift_chart(rows: list[AllocationRow], brand: Brand, width: int = WIDTH_NARROW, row_height: int = 24) -> str:
     """Diverging bars: how far each sleeve sits from its target weight."""
     if not rows:
         return ""
@@ -204,19 +204,19 @@ def drift_chart(rows: list[AllocationRow], width: int = WIDTH_NARROW, row_height
     max_drift = max(max(abs(r.drift_pct) for r in rows), 2.0)
     scale = ((plot_right - plot_left) / 2 - value_gutter) / max_drift
 
-    parts = [_svg_open(width, height, "Allocation drift from target weights, in percentage points")]
+    parts = [_svg_open(width, height, "Allocation drift from target weights, in percentage points", brand)]
     parts.append(
         f'<line x1="{_r(centre)}" y1="10" x2="{_r(centre)}" y2="{height - 16}" '
-        f'stroke="{PALETTE["rule"]}" stroke-width="0.9"/>'
+        f'stroke="{brand.palette["rule"]}" stroke-width="0.9"/>'
     )
 
     for i, row in enumerate(rows):
         y = 10 + i * row_height
         bar_w = abs(row.drift_pct) * scale
         x = centre if row.drift_pct >= 0 else centre - bar_w
-        fill = PALETTE["navy_soft"] if row.drift_pct >= 0 else PALETTE["gold"]
+        fill = brand.palette["navy_soft"] if row.drift_pct >= 0 else brand.palette["gold"]
         parts.append(
-            _text(label_col, y + 11.5, ASSET_SHORT.get(row.asset_class, row.asset_class), 8, PALETTE["ink"], anchor="end")
+            _text(label_col, y + 11.5, ASSET_SHORT.get(row.asset_class, row.asset_class), 8, brand.palette["ink"], anchor="end")
         )
         parts.append(
             f'<rect x="{_r(x)}" y="{_r(y + 3.5)}" width="{_r(max(bar_w, 0.8))}" height="10" '
@@ -225,17 +225,17 @@ def drift_chart(rows: list[AllocationRow], width: int = WIDTH_NARROW, row_height
         label_x = centre + bar_w + 4 if row.drift_pct >= 0 else centre - bar_w - 4
         anchor = "start" if row.drift_pct >= 0 else "end"
         parts.append(
-            _text(label_x, y + 12, f"{row.drift_pct:+.1f} pp", 7.5, PALETTE["muted"], anchor=anchor)
+            _text(label_x, y + 12, f"{row.drift_pct:+.1f} pp", 7.5, brand.palette["muted"], anchor=anchor)
         )
 
     parts.append(
-        _text(centre, height - 4, "Underweight  |  Overweight", 7, PALETTE["muted"], anchor="middle")
+        _text(centre, height - 4, "Underweight  |  Overweight", 7, brand.palette["muted"], anchor="middle")
     )
     parts.append("</svg>")
     return "".join(parts)
 
 
-def quarterly_chart(quarters: list[QuarterReturn], width: int = WIDTH_WIDE, height: int = 190) -> str:
+def quarterly_chart(quarters: list[QuarterReturn], brand: Brand, width: int = WIDTH_WIDE, height: int = 190) -> str:
     """Grouped columns: quarterly return against benchmark, five quarters."""
     if not quarters:
         return ""
@@ -256,20 +256,20 @@ def quarterly_chart(quarters: list[QuarterReturn], width: int = WIDTH_WIDE, heig
     bar_w = min(group_w * 0.32, 26)
     zero_y = y_at(0)
 
-    parts = [_svg_open(width, height, "Quarterly return versus benchmark, trailing five quarters")]
+    parts = [_svg_open(width, height, "Quarterly return versus benchmark, trailing five quarters", brand)]
     for tick in ticks:
         y = y_at(tick)
         parts.append(
             f'<line x1="{left}" y1="{_r(y)}" x2="{left + plot_w}" y2="{_r(y)}" '
-            f'stroke="{PALETTE["grid"]}" stroke-width="0.7"/>'
+            f'stroke="{brand.palette["grid"]}" stroke-width="0.7"/>'
         )
-        parts.append(_text(left - 6, _r(y) + 3.2, pct(tick, 0), 8, PALETTE["muted"], anchor="end"))
+        parts.append(_text(left - 6, _r(y) + 3.2, pct(tick, 0), 8, brand.palette["muted"], anchor="end"))
 
     for i, quarter in enumerate(quarters):
         centre = left + group_w * (i + 0.5)
         for offset, value, fill in (
-            (-bar_w * 0.55, quarter.portfolio, PALETTE["navy"]),
-            (bar_w * 0.55, quarter.benchmark, PALETTE["gold_soft"]),
+            (-bar_w * 0.55, quarter.portfolio, brand.palette["navy"]),
+            (bar_w * 0.55, quarter.benchmark, brand.palette["gold_soft"]),
         ):
             y = y_at(value)
             bar_top = min(y, zero_y)
@@ -280,13 +280,13 @@ def quarterly_chart(quarters: list[QuarterReturn], width: int = WIDTH_WIDE, heig
             )
             label_y = bar_top - 4 if value >= 0 else bar_top + bar_h + 9
             parts.append(
-                _text(centre + offset, label_y, f"{value:+.1f}", 7, PALETTE["muted"], anchor="middle")
+                _text(centre + offset, label_y, f"{value:+.1f}", 7, brand.palette["muted"], anchor="middle")
             )
-        parts.append(_text(centre, height - 10, quarter.label, 8.5, PALETTE["ink"], anchor="middle"))
+        parts.append(_text(centre, height - 10, quarter.label, 8.5, brand.palette["ink"], anchor="middle"))
 
     parts.append(
         f'<line x1="{left}" y1="{_r(zero_y)}" x2="{left + plot_w}" y2="{_r(zero_y)}" '
-        f'stroke="{PALETTE["ink"]}" stroke-width="1"/>'
+        f'stroke="{brand.palette["ink"]}" stroke-width="1"/>'
     )
     parts.append("</svg>")
     return "".join(parts)

@@ -24,13 +24,13 @@ from rich.progress import (
 )
 from rich.table import Table
 
+from .brands import DEFAULT_BRAND, available, get_brand
 from .manifest import write_manifest, write_summary
 from .models import ReportPeriod
 from .pipeline import BatchConfig, BatchResult, run_batch
 from .sources import LocalSource, build_source
-from .theme import FIRM
 
-app = typer.Typer(add_completion=False, help="Batch PDF client reporting for " + FIRM["name"] + ".")
+app = typer.Typer(add_completion=False, help="Batch PDF client reporting.")
 console = Console()
 
 DEFAULT_API_URL = os.getenv("PORTFOLIO_API_URL", "http://localhost:8000")
@@ -51,6 +51,7 @@ def _report_table(result: BatchResult) -> Table:
     table.add_row("Throughput", f"{result.reports_per_minute:,.1f} reports/min")
     table.add_row("Mean per report", f"{result.mean_ms:,.0f} ms")
     table.add_row("Concurrency", str(result.concurrency))
+    table.add_row("Brand", result.brand)
     return table
 
 
@@ -74,22 +75,29 @@ def run(
     output: Path = typer.Option(Path("output"), "--out", "-o"),
     api_url: str = typer.Option(DEFAULT_API_URL, "--api-url"),
     api_key: str = typer.Option(DEFAULT_API_KEY, "--api-key"),
+    brand: str = typer.Option(DEFAULT_BRAND, "--brand", help=f"Report identity: {', '.join(available())}"),
     keep_html: bool = typer.Option(False, "--keep-html", help="Write the intermediate HTML beside each PDF"),
 ) -> None:
     """Generate the full batch of client reports for a quarter."""
     ReportPeriod.from_label(period)  # fail fast on a bad period
+    try:
+        identity = get_brand(brand)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
     config = BatchConfig(
         period=period,
         output_dir=output,
         concurrency=concurrency,
         limit=limit,
+        brand=brand,
         keep_html=keep_html,
     )
     backend = build_source(source, api_url=api_url, api_key=api_key)
 
     console.print(
-        f"\n[bold]{FIRM['name']}[/bold] · {FIRM['report_title']} · [bold]{period}[/bold]"
-        f"  [dim](source: {source}, concurrency: {concurrency})[/dim]\n"
+        f"\n[bold]{identity.name}[/bold] · {identity.report_title} · [bold]{period}[/bold]"
+        f"  [dim](source: {source}, concurrency: {concurrency}, brand: {identity.key})[/dim]\n"
     )
 
     async def _run() -> BatchResult:
@@ -136,6 +144,7 @@ def preview(
     period: str = typer.Argument(..., help="Reporting quarter, e.g. 2026-Q2"),
     client: str = typer.Option("CLI-0001", "--client", help="Client id to render"),
     output: Path = typer.Option(Path("output"), "--out", "-o"),
+    brand: str = typer.Option(DEFAULT_BRAND, "--brand", help=f"Report identity: {', '.join(available())}"),
     keep_html: bool = typer.Option(True, "--keep-html/--no-keep-html"),
 ) -> None:
     """Render a single client's report — the fast loop while editing the template."""
@@ -144,6 +153,7 @@ def preview(
         output_dir=output,
         concurrency=1,
         only=[client],
+        brand=brand,
         keep_html=keep_html,
     )
 

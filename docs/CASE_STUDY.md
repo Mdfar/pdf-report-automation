@@ -56,6 +56,9 @@ A command-line pipeline that pulls from the portfolio API and produces validated
   debris and `NaN`/`None` leakage.
 - **Manifest** — one CSV row per report with status, page count, size, per-stage timings, and the
   exact failing check. This is what an operations team reconciles before anything is sent.
+- **Brand system** — name, mark, palette, typefaces, and disclosures all live in one module per
+  firm; nothing else in the codebase holds a colour. Two ship, and both render the full 220-client
+  book with zero failures, because a theming layer that has only rendered one theme is untested.
 
 ## Results
 
@@ -63,16 +66,16 @@ Measured on the full book of 220 synthetic clients, on an AMD Ryzen laptop runni
 
 | | Manual process | This pipeline |
 | --- | --- | --- |
-| Time for a full 220-client batch | ~3 analysts × 5 days | **64 seconds** |
-| Per report | ~30 minutes of analyst time | **0.29 seconds** |
+| Time for a full 220-client batch | ~3 analysts × 5 days | **61 seconds** |
+| Per report | ~30 minutes of analyst time | **0.28 seconds** |
 | Reports verified before sending | Spot checks | **All 220, every field** |
 | Validation failures in the run | — | **0 of 220** |
-| Output | 220 documents | 220 documents, 926 pages, plus a reconciliation manifest |
+| Output | 220 documents | 220 documents, 964 pages, plus a reconciliation manifest |
 
 Against the REST API with a fault-injection rate of 8%, 12 of 25 fetches hit a `503` and recovered
 transparently through the retry layer; zero reports failed.
 
-The test suite is 50 tests. Beyond the arithmetic (every client's beginning value + flows + gain
+The test suite is 64 tests. Beyond the arithmetic (every client's beginning value + flows + gain
 reconciles to their ending value to the cent), it includes deliberately corrupted reports — wrong
 client, truncated file, unrendered template markup — asserting the validator rejects each one. A
 validator nobody has tried to fool is a validator nobody should trust.
@@ -96,6 +99,22 @@ in wall time, which made concurrency look actively harmful on short runs.
 like a bug — a perfectly-formed PDF that says the wrong thing. Two traps surfaced while building it:
 a naive `"nan"` substring check fails every *Joint Tenants* account in the book, and the HTML
 `<title>` never reaches the PDF text layer, so a check that matches against it proves nothing.
+
+## The bug that proves the point
+
+Jinja's autoescaping applied to the stylesheet as well as the HTML, turning the quotes in
+`'Helvetica Neue', Helvetica, ...` into `&#39;`. That is an invalid `font-family` declaration, so
+every report silently fell back to the browser's default serif and none of the intended typography
+ever rendered.
+
+It survived for the whole build because the fallback looked entirely reasonable — a respectable
+serif on a financial statement, nothing visibly broken. It was caught only when a second brand was
+added and its *sans* display face also came out serif, a difference that could not be explained
+away.
+
+This is precisely the class of failure the project is about: not a crash, but a document that looks
+correct and is not. The fix was one line; the guard is a test asserting `&#39;` never reaches
+rendered output, because the failure mode here is silence.
 
 ## What a real engagement would add
 

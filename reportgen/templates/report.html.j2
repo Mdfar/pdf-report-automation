@@ -12,7 +12,7 @@
 {# ============================ PAGE 1 — COVER ============================ #}
 <section class="page page-cover">
   <div class="masthead">
-    <div class="mark">{{ firm.mark }}</div>
+    <div class="mark">{{ mark }}</div>
     <div>
       <div class="firm-name">{{ firm.name }}</div>
       <div class="firm-sub">{{ firm.tagline }}</div>
@@ -31,7 +31,7 @@
 
   <div class="cover-band avoid-break">
     <div class="eyebrow">Portfolio value as of {{ period.end | date_long }}</div>
-    <div style="font-family: {{ font_serif }}; font-size: 22pt; color: {{ palette.navy }}; margin-top: 0.04in;">
+    <div style="font-family: {{ font_display }}; font-size: 22pt; color: {{ palette.navy }}; margin-top: 0.04in;">
       {{ metrics.ending_value | money }}
     </div>
     <div class="small muted" style="margin-top: 0.03in;">
@@ -406,7 +406,7 @@
     <div class="section-head"><h3>Important disclosures</h3></div>
     {% for line in disclosures %}<p>{{ line }}</p>{% endfor %}
     <p style="margin-top: 0.08in;">
-      {{ firm.name }} · {{ firm.address_line }} · {{ firm.phone }} · {{ firm.crd }}
+      {{ firm.name }} · {{ firm.address_line }} · {{ firm.phone }} · {{ firm.registration }}
     </p>
   </div>
 </section>

@@ -15,11 +15,11 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 from markupsafe import Markup
 
 from . import charts
+from .brands import Brand, get_brand
 from .formatting import FILTERS
 from .metrics import ClientMetrics, compute
 from .models import Client, ReportPeriod
 from .narrative import summary_paragraph
-from .theme import ASSET_COLORS, DISCLOSURES, FIRM, FONT_SANS, FONT_SERIF, PALETTE
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 
@@ -38,7 +38,13 @@ def output_filename(client: Client, period: ReportPeriod) -> str:
 class ReportRenderer:
     """Renders a `Client` into the finished report HTML."""
 
-    def __init__(self, template_dir: Path | None = None, generated_on: date | None = None) -> None:
+    def __init__(
+        self,
+        brand: Brand | str | None = None,
+        template_dir: Path | None = None,
+        generated_on: date | None = None,
+    ) -> None:
+        self.brand = brand if isinstance(brand, Brand) else get_brand(brand)
         self.env = Environment(
             loader=FileSystemLoader(template_dir or TEMPLATE_DIR),
             autoescape=select_autoescape(["html", "j2"]),
@@ -51,29 +57,37 @@ class ReportRenderer:
         self.generated_on = generated_on or date.today()
 
     def build_context(self, client: Client, period: ReportPeriod, metrics: ClientMetrics) -> dict:
+        brand = self.brand
         return {
             "client": client,
             "period": period,
             "metrics": metrics,
             "narrative": summary_paragraph(client, metrics),
-            "firm": FIRM,
-            "disclosures": DISCLOSURES,
-            "palette": PALETTE,
-            "asset_colors": ASSET_COLORS,
-            "font_sans": FONT_SANS,
-            "font_serif": FONT_SERIF,
+            "firm": brand,
+            "mark": Markup(brand.mark),
+            "disclosures": brand.disclosures,
+            "palette": brand.palette,
+            "asset_colors": brand.asset_colors,
+            # Markup, not plain strings: autoescape would turn the quotes in
+            # "'Helvetica Neue', Helvetica, ..." into &#39;, which makes the
+            # font-family declaration invalid and silently drops the whole page
+            # back to the browser's default serif. These are our own constants
+            # from reportgen/brands, never user input.
+            "font_body": Markup(brand.font_body),
+            "font_display": Markup(brand.font_display),
             "generated_on": self.generated_on,
             "report_id": report_id(client, period),
             "charts": {
-                "growth": Markup(charts.growth_chart(metrics.growth)),
+                "growth": Markup(charts.growth_chart(metrics.growth, brand)),
                 "donut": Markup(
                     charts.donut_chart(
                         metrics.allocation,
                         total_label=FILTERS["money0"](metrics.ending_value),
+                        brand=brand,
                     )
                 ),
-                "drift": Markup(charts.drift_chart(metrics.allocation)),
-                "quarterly": Markup(charts.quarterly_chart(metrics.quarters)),
+                "drift": Markup(charts.drift_chart(metrics.allocation, brand)),
+                "quarterly": Markup(charts.quarterly_chart(metrics.quarters, brand)),
             },
         }
 

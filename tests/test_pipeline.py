@@ -143,7 +143,7 @@ def test_validator_catches_unrendered_template_markup(tmp_path):
             await engine.render(
                 html,
                 destination,
-                firm="Meridian Wealth Partners",
+                brand=renderer.brand,
                 household=client.household,
                 period=PERIOD.pretty,
                 report_id=report_id(client, PERIOD),

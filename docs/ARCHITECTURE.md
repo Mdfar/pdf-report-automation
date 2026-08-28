@@ -52,7 +52,7 @@ or an in-memory buffer per chart, a second styling system to keep in sync with t
 heavy import in every worker.
 
 Emitting SVG strings directly gives vector output that stays sharp at any zoom, colours that come
-from the same `theme.py` as the rest of the report, deterministic markup (identical input produces
+from the same brand definition as the rest of the report, deterministic markup (identical input produces
 an identical byte string, which makes charts diffable), and no binary dependency at all.
 
 The one sharp edge, learned the hard way: **an SVG's `viewBox` width must match the CSS pixel width
@@ -113,6 +113,39 @@ in a batch hit at least one `503` and recover, on a real socket.
 The retry policy is narrow on purpose: transport errors and `429`/`5xx` are retried with exponential
 backoff and jitter; `401` and `404` are raised immediately, because retrying a permanent error only
 delays the failure by four seconds.
+
+## Why there are two brands
+
+`reportgen/brands/` holds one module per firm identity — palette, mark, typefaces, disclosures —
+and the brand is threaded through the renderer, the charts, and the print engine as a parameter.
+No module outside that directory holds a colour or a firm name.
+
+The second brand is not decoration. A theming layer that has only ever rendered one theme has been
+asserted, not tested, and the bug below is exactly what hides in one. Both brands render the full
+220-client book with zero validation failures, and a test asserts that rebranding changes
+presentation only: the ending value, the period return, and the holdings list must be identical
+across brands for the same client.
+
+A brand deliberately does not own the data. Fund names still read `Meridian Core US Equity Index`
+under either identity, because the fund family belongs to the custodial system, not to the firm
+doing the reporting.
+
+## The bug that hid behind a reasonable fallback
+
+Jinja's autoescaping applies to the stylesheet include as well as the HTML. It turned the quotes in
+`'Helvetica Neue', Helvetica, ...` into `&#39;`, producing an invalid `font-family` declaration — so
+**every report silently fell back to the browser's default serif and none of the intended typography
+rendered at all.**
+
+It survived because the fallback looked fine. Chromium's default serif is a perfectly respectable
+face for a financial statement, so nothing looked broken; the serif-display-against-sans-data
+pairing simply never happened. It surfaced only when a second brand was added and its *sans* display
+face came out serif too — a difference that could not be explained away.
+
+Two lessons made it into the code. Font stacks now pass through `Markup`, since they are internal
+constants rather than user input. And `test_font_stacks_survive_autoescaping` asserts that `&#39;`
+never appears in rendered output and that each brand's exact stack does, because the failure mode
+here is silence, not an exception.
 
 ## Determinism
 
